@@ -52,7 +52,7 @@ on:
     # SANDBOX (#437): dormant (a cron run would replace a queued dispatch);
     # the e2e driver sets */5 for the cron scenario. Plans only while
     # vars.SANDBOX_CRON == on.
-    - cron: "17 3 1 1 *"
+    - cron: "*/5 * * * *"
 
 # GitHub keeps one pending run per group: a third run replaces the queued
 # second (#448). Each run plans from the latest main, so a replaced run's
