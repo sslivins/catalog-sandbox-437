@@ -5916,6 +5916,47 @@
       "repo": "blackdiamondhub/bdh-app-radiant",
       "versions": [
         {
+          "version": "2.2.0",
+          "kind": "image",
+          "channel": "stable",
+          "hub_api": 2,
+          "image": "ghcr.io/blackdiamondhub/bdh-app-radiant@sha256:3b158c3348ea2a9dc936d2d956a3c60e63e4096ad1d5ac0330e568b88e963cf3",
+          "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "build": "gh-47559071049.1",
+          "wheel_url": "https://github.com/blackdiamondhub/bdh-app-radiant/releases/download/v2.2.0/bdh_app_radiant-2.2.0-py3-none-any.whl",
+          "sha256": "713962543d2d2d3ecd401f5ae2fd591b1b1a0270ade02f32a725f1155dcb6503",
+          "permissions": [
+            "ha.call:climate.set_temperature",
+            "ha.read:binary_sensor.aeco_1988_*",
+            "ha.read:binary_sensor.mechanical_room_*",
+            "ha.read:climate.aeco_1988_climate",
+            "ha.read:climate.basement_bunk_rooms",
+            "ha.read:climate.basement_master",
+            "ha.read:climate.main_floor",
+            "ha.read:climate.master_bedroom",
+            "ha.read:climate.ski_room",
+            "ha.read:input_boolean.home_away_mode_enabled",
+            "ha.read:sensor.aeco_1988_*",
+            "ha.read:sensor.mechanical_room_*",
+            "ha.read:sensor.thermux_*",
+            "ha.read:sensor.usl_environmental_temperature_3",
+            "ha.read:switch.aeco_1988_*"
+          ],
+          "network": "none",
+          "lifecycle": "on_demand",
+          "memory_mb": 96,
+          "companions": [],
+          "provides": [],
+          "custom_base": false,
+          "changelog": "sandbox 2.2.0",
+          "released_at": "2026-12-05T19:21:24Z",
+          "built_at": "2026-12-05T19:21:24Z",
+          "attestation": {
+            "url": "https://github.com/blackdiamondhub/bdh-app-catalog/attestations/475590710493872140",
+            "signer_workflow": "blackdiamondhub/bdh-app-catalog/.github/workflows/build.yml"
+          }
+        },
+        {
           "version": "2.1.0b5",
           "kind": "image",
           "channel": "beta",
