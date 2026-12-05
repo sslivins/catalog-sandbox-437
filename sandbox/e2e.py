@@ -121,8 +121,13 @@ def wait_run(run_id, timeout=2700):
     return info["conclusion"]
 
 
-def run_log(run_id):
-    return gh("run", "view", str(run_id), "-R", REPO, "--log", check=False)
+def run_log(run_id, jobs=("plan", "catalog")):
+    """The plan and catalog jobs' logs (a whole run's log is refused once it has many jobs)."""
+    out = []
+    for j in run_info(run_id)["jobs"]:
+        if j["name"] in jobs or not jobs:
+            out.append(gh("run", "view", "-R", REPO, "--job", str(j["databaseId"]), "--log", check=False))
+    return "\n".join(out)
 
 
 def job_done(run_id, name):
@@ -377,7 +382,7 @@ class E2E:
         c.expect(ch["conclusion"] == "FAILURE", f"validate fails the forced PR {url}")
         rid = re.search(r"/runs/(\d+)", ch.get("detailsUrl", ""))
         if rid:
-            text = run_log(rid[1])
+            text = run_log(rid[1], jobs=())
             c.expect("radiant" in text, "the failure names radiant (changed by a PR that doesn't list it)")
         gh("pr", "close", str(n), "-R", REPO, "--delete-branch")
 
@@ -557,7 +562,14 @@ class E2E:
     def run(self, only):
         self.finished = int(ghj("run", "list", "-R", REPO, "-w", "token-probe.yml", "-L", "1",
                                 "--json", "databaseId")[0]["databaseId"])
-        self.initial = self.clone.catalog()
+        self.initial = self.clone.catalog(os.environ.get("E2E_INITIAL", "origin/main"))
+        if os.environ.get("E2E_R1"):  # resuming after S1/S2
+            f = self.finished = int(os.environ["E2E_FINISHED"])
+            self.state["r1"] = int(os.environ["E2E_R1"])
+            self.state["kept"] = [f"builder/base-handoff0000-r{f}-a1", f"builder/base-mismatch000-r{f}-a1", "builder/stray"]
+            # S2 already audited everything main gained since the initial catalog.
+            b, a = versions(self.initial), versions(self.clone.catalog())
+            self.allowed |= {k for k in a if k not in b or a[k] != b[k]}
         steps = [("S1 leftovers swept/kept by reconcile", self.seed), ("S2 #435 replay: concurrent runs and groups", self.replay),
                  ("S3 run 1 trailers over run 2 change fail validate", self.forced),
                  ("S4 in-scope promotion fails loudly", self.promote_in_scope), ("S5 timeout", self.timeout),
