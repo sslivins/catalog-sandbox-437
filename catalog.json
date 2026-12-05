@@ -9610,7 +9610,7 @@
         {
           "version": "2.1.0b4",
           "kind": "image",
-          "channel": "beta",
+          "channel": "stable",
           "hub_api": 2,
           "image": "ghcr.io/blackdiamondhub/bdh-app-weather@sha256:29b82cf74f490103ee9cb7c42aa1d312ef07860729a05300839625f055f8b193",
           "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:6666666666666666666666666666666666666666666666666666666666666666",
