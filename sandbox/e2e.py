@@ -483,7 +483,8 @@ class E2E:
             t0 = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             r = wait(lambda: next((x["databaseId"] for x in ghj("run", "list", "-R", REPO, "-w", "build.yml", "-e",
                                                                  "schedule", "-L", "5", "--json", "databaseId,createdAt")
-                                   if x["createdAt"] >= t0), None), 2400, "a scheduled build run", poll=30)
+                                   if x["createdAt"] >= t0), None), int(os.environ.get("E2E_CRON_WAIT", 2400)),
+                     "a scheduled build run", poll=30)
             c.runs.append(run_url(r))
             set_var("SANDBOX_CRON", "off")  # later ticks skip planning
             plan = plan_of(r)
@@ -539,9 +540,11 @@ class E2E:
             set_var("SANDBOX_VALIDATE_SLEEP", None)
         text = out.read_text(encoding="utf-8", errors="replace")
         print(text)
-        m = re.search(r"RESULT=(\{.*\})", text)
-        res = json.loads(m[1]) if m else {}
+        found = re.findall(r"RESULT=(\{.*\})", text)
+        res = json.loads(found[-1]) if found else {}
         c.expect(res.get("Result") == "merged", f"Wait-CatalogVersion returned {res.get('Result')!r}: {res.get('Message')}")
+        c.expect(re.search(r"own run \d+ attempt 1: completed/success", text) is not None and "not listed" not in text,
+                 "the watcher tracked its own runs by request_id (none reported missing)")
         after = self.clone.catalog()
         v = versions(after)
         c.expect(("radiant", "2.2.0") in v and ("radiant", "2.3.0b1") in v,
@@ -567,6 +570,7 @@ class E2E:
             f = self.finished = int(os.environ["E2E_FINISHED"])
             self.state["r1"] = int(os.environ["E2E_R1"])
             self.state["kept"] = [f"builder/base-handoff0000-r{f}-a1", f"builder/base-mismatch000-r{f}-a1", "builder/stray"]
+            self.state["kept"] += [b for b in os.environ.get("E2E_HANDOFFS", "").split(",") if b]
             # S2 already audited everything main gained since the initial catalog.
             b, a = versions(self.initial), versions(self.clone.catalog())
             self.allowed |= {k for k in a if k not in b or a[k] != b[k]}
