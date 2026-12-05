@@ -8823,7 +8823,7 @@
         {
           "version": "0.3.0b12",
           "kind": "image",
-          "channel": "beta",
+          "channel": "stable",
           "hub_api": 2,
           "image": "ghcr.io/blackdiamondhub/bdh-app-voice@sha256:48777d3446e2f57e18889f179d98b84c9ffe48a8d50680497281ea7811ce7238",
           "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:abf0fb7cbb7fda9fafcf8100187d2c080eb7cce7bf73b1f246b9f96a5a4e3f30",
