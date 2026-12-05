@@ -5920,7 +5920,7 @@
           "kind": "image",
           "channel": "beta",
           "hub_api": 2,
-          "image": "ghcr.io/blackdiamondhub/bdh-app-radiant@sha256:c142f3edf7b51e237c4ee7f2fec39b4b1fbf2d0558be1a6c2e0365594c3e55f1",
+          "image": "ghcr.io/blackdiamondhub/bdh-app-radiant@sha256:c142f3edf7b51e237c4ee7f2fec39b4b1fbf2d0558be1a6c2e0365594c3ebeef",
           "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:6666666666666666666666666666666666666666666666666666666666666666",
           "build": "gh-47551361132.1",
           "wheel_url": "https://github.com/blackdiamondhub/bdh-app-radiant/releases/download/v2.1.0b5/bdh_app_radiant-2.1.0b5-py3-none-any.whl",
