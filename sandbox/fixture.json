@@ -1,4 +1,7 @@
 {
-  "bases": null,
+  "bases": {
+    "stable": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "beta": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
   "releases": {}
 }
