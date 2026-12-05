@@ -65,9 +65,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          # gh attestation verify oci://... reads the image attestations from ghcr.io.
-          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          args=(--base "$RUNNER_TEMP/base.json" --network)
+          # SANDBOX (#437): fake images, so no ghcr.io login and no --network.
+          args=(--base "$RUNNER_TEMP/base.json")
           if [ "$EVENT" = pull_request ]; then
             # The PR head is the merge commit's second parent; builder/* PRs
             # must change exactly the items its Builder-Item trailers list.

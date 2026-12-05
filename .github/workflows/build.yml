@@ -40,7 +40,8 @@ on:
         required: false
         default: ""
   schedule:
-    - cron: "17 */6 * * *"
+    # SANDBOX (#437): shortened; plans only while vars.SANDBOX_CRON == on.
+    - cron: "*/5 * * * *"
 
 # GitHub keeps one pending run per group: a third run replaces the queued
 # second (#448). Each run plans from the latest main, so a replaced run's
@@ -57,6 +58,7 @@ env:
 
 jobs:
   plan:
+    if: github.event_name != 'schedule' || vars.SANDBOX_CRON == 'on'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -96,7 +98,8 @@ jobs:
           args=(--apps "$APPS" --catalog "$RUNNER_TEMP/main.json" --main-sha "$main_sha")
           [ "$REBUILD_ALL" = true ] && args+=(--rebuild-all)
           mkdir -p plan
-          python scripts/builder.py plan "${args[@]}" > plan/plan.json
+          # SANDBOX (#437): the real builder.plan() with fixture bases/releases.
+          python sandbox/plan.py "${args[@]}" > plan/plan.json
           cat plan/plan.json
           {
             echo "bases=$(jq -c .bases plan/plan.json)"
@@ -130,79 +133,27 @@ jobs:
       # A curated name for a new app (the plan step allows it for one app only).
       NAME: ${{ inputs.name }}
     steps:
-      - uses: actions/checkout@v4
+      # SANDBOX (#437): no GHCR, SDK or app releases; sandbox/fake_build.py
+      # writes the built item the real steps would upload.
       - uses: actions/checkout@v4
         with:
-          repository: blackdiamondhub/bdh-sdk
-          ref: ${{ env.SDK_REF }}
-          path: .sdk
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Download and verify the release artifacts
-        run: |
-          mkdir -p art
-          gh release download "$TAG" -R "$REPO" -D art -p '*.whl' -p bdh-lock.txt -p bdh-app.json -p bdh-extra.Dockerfile
-          # Releases made before the org rename (blackdiamondlodge ->
-          # blackdiamondhub) were signed under the old org's names.
-          name="${REPO#*/}"
-          for f in art/*; do
-            gh attestation verify "$f" --repo "blackdiamondhub/$name" \
-              --signer-workflow blackdiamondhub/bdh-sdk/.github/workflows/app-release.yml ||
-            gh attestation verify "$f" --repo "blackdiamondlodge/$name" \
-              --signer-workflow blackdiamondlodge/bdh-sdk/.github/workflows/app-release.yml
-          done
-          app=$(jq -r .id art/bdh-app.json)
-          [ "$(jq -r .version art/bdh-app.json)" = "${TAG#v}" ] || { echo "bdh-app.json version != $TAG"; exit 1; }
-          if [ -e art/bdh-extra.Dockerfile ] && [ "$(jq -r .custom_base art/bdh-app.json)" != true ]; then
-            echo "bdh-extra.Dockerfile without custom_base"; exit 1
-          fi
-          echo "APP=$app" >> "$GITHUB_ENV"
-          echo "IMAGE=ghcr.io/blackdiamondhub/bdh-app-$app" >> "$GITHUB_ENV"
-      - name: Build
-        run: |
-          docker pull -q "$BASE"
-          bash .sdk/builder/build_app.sh art "$BASE" "bdh-app-$APP:candidate"
-      - name: Smoke test
-        run: bash .sdk/builder/smoke.sh "bdh-app-$APP:candidate" smoke.json && cat smoke.json
-      - name: Push
-        id: push
-        run: |
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker tag "bdh-app-$APP:candidate" "$IMAGE:${TAG#v}"
-          docker push "$IMAGE:${TAG#v}" | tee push.log
-          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' push.log | tail -1 | cut -d' ' -f2)
-          [ -n "$digest" ] || { echo "no digest in the push output"; exit 1; }
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - name: Attest
-        id: attest
-        uses: actions/attest-build-provenance@v2
+      - uses: actions/download-artifact@v4
         with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.push.outputs.digest }}
-          push-to-registry: true
+          name: plan
+          path: plan
       - name: Catalog entry
+        env:
+          ITEM: ${{ toJSON(matrix) }}
         run: |
-          rel=$(gh release view "$TAG" -R "$REPO" --json publishedAt,tagName)
-          # Release notes: the tagged commit's full message, minus git trailers.
-          notes=$(gh api "repos/$REPO/commits/$TAG" --jq .commit.message \
-            | grep -viE '^(co-authored-by|signed-off-by):' || true)
-          mkdir -p out
-          python scripts/builder.py entry --artifacts art --repo "$REPO" --tag "$TAG" \
-            --image "$IMAGE@${{ steps.push.outputs.digest }}" --base "$BASE" \
-            --build "gh-${{ github.run_id }}.${{ github.run_attempt }}" \
-            --attestation-url "${{ steps.attest.outputs.attestation-url }}" \
-            --changelog "$notes" --released-at "$(jq -r .publishedAt <<<"$rel" | sed 's/\.000//')" \
-            --name "$NAME" \
-            -o "out/${{ matrix.reason }}-$APP-${TAG#v}.json"
-          cp smoke.json "out/smoke-$APP-${TAG#v}.json"
-          cat "out/${{ matrix.reason }}-$APP-${TAG#v}.json"
-          {
-            echo "### $APP ${TAG#v}"
-            echo '```json'
-            cat smoke.json
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          main_sha=$(jq -r .main_sha plan/plan.json)
+          git show "$main_sha:catalog.json" > "$RUNNER_TEMP/main.json"
+          python sandbox/fake_build.py --item "$ITEM" --catalog "$RUNNER_TEMP/main.json" \
+            --run-id "${{ github.run_id }}" --attempt "${{ github.run_attempt }}" \
+            --repo "$GITHUB_REPOSITORY" --name "$NAME" -o out
       - uses: actions/upload-artifact@v4
         with:
           name: entry-${{ matrix.app }}-${{ matrix.tag }}
