@@ -473,6 +473,8 @@ class E2E:
 
     # S8: cron ----------------------------------------------------------------
     def cron(self, c):
+        if os.environ.get("E2E_S8_DISPATCH"):
+            return self.cron_dispatch(c)
         fx = {"bases": {"stable": STABLE, "beta": beta("b")}, "releases": {}}
         self.clone.push_main({".github/workflows/build.yml": lambda t: t.replace('- cron: "17 3 1 1 *"', '- cron: "*/5 * * * *"'),
                               "sandbox/fixture.json": json.dumps(fx, indent=2) + "\n"},
@@ -500,6 +502,35 @@ class E2E:
             set_var("SANDBOX_CRON", "off")
             self.clone.push_main({".github/workflows/build.yml": lambda t: t.replace('- cron: "*/5 * * * *"', '- cron: "17 3 1 1 *"')},
                                  "sandbox e2e: schedule dormant again")
+
+    def cron_dispatch(self, c):
+        # Lead ruling: GitHub never fired the sandbox schedule, so a workflow_dispatch with NO
+        # inputs stands in (the only schedule/dispatch difference in build.yml is input defaults).
+        fx = {"bases": {"stable": STABLE, "beta": beta("b")}, "releases": {}}
+        self.clone.push_main({"sandbox/fixture.json": json.dumps(fx, indent=2) + "\n"},
+                             "sandbox e2e: S8 stand-in, beta base b, no releases")
+        before = self.clone.catalog()
+        t0 = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        gh("workflow", "run", "build.yml", "-R", REPO)  # no -f: every input at its default
+        r = wait(lambda: next((x["databaseId"] for x in ghj("run", "list", "-R", REPO, "-w", "build.yml", "-e",
+                                                             "workflow_dispatch", "-L", "5", "--json",
+                                                             "databaseId,createdAt,displayTitle")
+                               if x["createdAt"] >= t0 and x["displayTitle"].strip() == "Build all"), None),
+                 120, "the no-input dispatch run", poll=5)
+        c.runs.append(run_url(r))
+        plan = plan_of(r)
+        c.expect(len(plan["include"]) > 0, f"no-input run planned {len(plan['include'])} item(s) (all apps, no request id)")
+        refs = builder_refs()
+        for b in self.state["kept"]:
+            c.expect(b in refs, f"its reconcile kept {b}")
+        c.expect(wait_run(r) == "success", f"no-input run {r} succeeded")
+        refs = builder_refs()
+        for b in self.state["kept"]:
+            c.expect(b in refs, f"{b} still there after the run")
+        after = self.clone.catalog()
+        self.allowed |= landed(c, after, plan, r, "no-input run")
+        audit(c, before, after, self.allowed)
+        no_leftovers(c, r)
 
     # S9: the watcher, stable first then the requested beta -------------------
     def watcher(self, c):
