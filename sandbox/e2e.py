@@ -503,16 +503,17 @@ class E2E:
 
     # S9: the watcher, stable first then the requested beta -------------------
     def watcher(self, c):
+        ST, BT = os.environ.get("E2E_S9", "2.2.0,2.3.0b1").split(",")
         before = self.clone.catalog()
-        fx = {"bases": {"stable": STABLE, "beta": beta("b")}, "releases": {RADIANT: ["v2.2.0", "v2.3.0b1"]}}
+        fx = {"bases": {"stable": STABLE, "beta": beta("b")}, "releases": {RADIANT: [f"v{ST}", f"v{BT}"]}}
         self.clone.push_main({"sandbox/fixture.json": json.dumps(fx, indent=2) + "\n"},
-                             "sandbox e2e: radiant releases 2.2.0 and 2.3.0b1")
+                             f"sandbox e2e: radiant releases {ST} and {BT}")
         # A superseded (closed) builder PR for the same version, from a finished run.
         f = self.finished
-        branch = f"builder/radiant-2.3.0b1-r{f}-a1"
+        branch = f"builder/radiant-{BT}-r{f}-a1"
         self.clone.push(self.clone.commit({"sandbox/superseded.txt": "x\n"},
-                                          f"radiant 2.3.0b1\n\nBuilder-Run: {f}-a1\n"), branch)
-        url = gh("pr", "create", "-R", REPO, "--head", branch, "--base", "main", "--title", "radiant 2.3.0b1",
+                                          f"radiant {BT}\n\nBuilder-Run: {f}-a1\n"), branch)
+        url = gh("pr", "create", "-R", REPO, "--head", branch, "--base", "main", "--title", f"radiant {BT}",
                  "--body", "superseded").strip()
         gh("pr", "close", url, "-R", REPO, "--delete-branch")
         # An unrelated failing build.
@@ -520,7 +521,7 @@ class E2E:
         c.runs.append(run_url(bad))
         set_var("SANDBOX_VALIDATE_SLEEP", 180)
         ps = (f". '{CC / 'ship_catalog.ps1'}'; "
-              f"$r = Wait-CatalogVersion -CatalogRepo {REPO} -AppId radiant -Version 2.3.0b1 -CatalogApp radiant "
+              f"$r = Wait-CatalogVersion -CatalogRepo {REPO} -AppId radiant -Version {BT} -CatalogApp radiant "
               f"-Deadline (Get-Date).AddMinutes(50) -PollSeconds 20; "
               "Write-Output ('RESULT=' + ($r | ConvertTo-Json -Compress))")
         out = Path(tempfile.mkdtemp()) / "watcher.log"
@@ -547,8 +548,8 @@ class E2E:
                  "the watcher tracked its own runs by request_id (none reported missing)")
         after = self.clone.catalog()
         v = versions(after)
-        c.expect(("radiant", "2.2.0") in v and ("radiant", "2.3.0b1") in v,
-                 "main has radiant 2.2.0 (stable, first run) and 2.3.0b1 (the retry)")
+        c.expect(("radiant", ST) in v and ("radiant", BT) in v,
+                 f"main has radiant {ST} (stable, first run) and {BT} (the retry)")
         runs = [x for x in ghj("run", "list", "-R", REPO, "-w", "build.yml", "-L", "15",
                                "--json", "databaseId,displayTitle,conclusion") if x["displayTitle"].startswith("Build radiant ")]
         c.runs += [run_url(x["databaseId"]) for x in runs[:3]]
@@ -559,7 +560,7 @@ class E2E:
                 merges += [x["commit"]["message"].splitlines()[0] for x in commits
                            if x["commit"]["message"].startswith("Merge branch")]
         c.expect(not merges, "no update-branch merge commits on the builder PRs (the publisher regenerates)")
-        self.allowed |= {("radiant", "2.2.0"), ("radiant", "2.3.0b1")}
+        self.allowed |= {("radiant", ST), ("radiant", BT)}
         audit(c, before, after, self.allowed)
 
     def run(self, only):
