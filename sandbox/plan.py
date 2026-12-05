@@ -1,11 +1,13 @@
 """Sandbox stand-in for `builder.py plan` (bdh-app-catalog#437 end-to-end).
 
 The real builder.plan() runs on the real catalog; only its inputs come from
-sandbox/fixture.json on the planned main commit instead of GHCR (the runtime
+sandbox/fixture.json on the planned main commit (or the FIXTURE env, from
+the dispatch input) instead of GHCR (the runtime
 bases) and the app repos (their releases). "bases": null plans nothing.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,8 +24,10 @@ def main(argv=None):
     p.add_argument("--catalog", required=True)
     p.add_argument("--main-sha", required=True)
     args = p.parse_args(argv)
-    fixture = json.loads(subprocess.run(["git", "show", f"{args.main_sha}:sandbox/fixture.json"],
-                                        check=True, capture_output=True, text=True).stdout)
+    # A dispatch's fixture input overrides the file (no commit on main needed).
+    raw = os.environ.get("FIXTURE") or subprocess.run(
+        ["git", "show", f"{args.main_sha}:sandbox/fixture.json"], check=True, capture_output=True, text=True).stdout
+    fixture = json.loads(raw)
     bases = fixture.get("bases")
     include = []
     if bases:

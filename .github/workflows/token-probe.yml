@@ -1,0 +1,37 @@
+name: Token probe
+
+# SANDBOX (#437): can CATALOG_PR_TOKEN push a branch and open a PR here?
+# Pushes probe/token-<run>, opens a PR, closes it and deletes the branch.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.CATALOG_PR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.CATALOG_PR_TOKEN }}
+      - name: Push a branch and open a PR
+        run: |
+          set -euo pipefail
+          [ -n "$GH_TOKEN" ] || { echo "::error::CATALOG_PR_TOKEN is not set"; exit 1; }
+          branch="probe/token-$GITHUB_RUN_ID"
+          git config user.name "bdh-builder[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$branch"
+          date -u > sandbox/probe.txt
+          git add sandbox/probe.txt
+          git commit -qm "token probe $GITHUB_RUN_ID"
+          git push -q origin "$branch"
+          echo "pushed $branch"
+          url=$(gh pr create --head "$branch" --base main --title "token probe $GITHUB_RUN_ID" --body "probe")
+          echo "opened $url"
+          gh pr close "$url" --delete-branch
+          echo "closed $url and deleted $branch"

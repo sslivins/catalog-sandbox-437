@@ -39,9 +39,20 @@ on:
         description: "Caller's id, shown in the run name so a dispatcher can find its run"
         required: false
         default: ""
+      # SANDBOX (#437): the e2e driver's knobs.
+      fixture:
+        description: "SANDBOX: fixture JSON overriding sandbox/fixture.json"
+        required: false
+        default: ""
+      publish_budget:
+        description: "SANDBOX: publish.py --budget seconds"
+        required: false
+        default: "1800"
   schedule:
-    # SANDBOX (#437): shortened; plans only while vars.SANDBOX_CRON == on.
-    - cron: "*/5 * * * *"
+    # SANDBOX (#437): dormant (a cron run would replace a queued dispatch);
+    # the e2e driver sets */5 for the cron scenario. Plans only while
+    # vars.SANDBOX_CRON == on.
+    - cron: "17 3 1 1 *"
 
 # GitHub keeps one pending run per group: a third run replaces the queued
 # second (#448). Each run plans from the latest main, so a replaced run's
@@ -87,6 +98,7 @@ jobs:
           APPS: ${{ inputs.apps }}
           NAME: ${{ inputs.name }}
           REBUILD_ALL: ${{ inputs.rebuild_all }}
+          FIXTURE: ${{ inputs.fixture }}
         run: |
           if [ -n "$NAME" ] && [ "$(tr ',' '\n' <<<"$APPS" | grep -c .)" != 1 ]; then
             echo "::error::name needs exactly one app in apps"; exit 1
@@ -199,8 +211,10 @@ jobs:
         timeout-minutes: 33
         env:
           HAVE_PR_TOKEN: ${{ secrets.CATALOG_PR_TOKEN != '' }}
+          PUBLISH_BUDGET: ${{ inputs.publish_budget || '1800' }}
         run: |
           args=(--plan plan/plan.json --entries entries --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT")
+          args+=(--budget "$PUBLISH_BUDGET")  # SANDBOX (#437)
           [ "$HAVE_PR_TOKEN" = true ] || args+=(--handoff)
           python scripts/publish.py publish "${args[@]}"
       - name: Clean up this attempt's branches

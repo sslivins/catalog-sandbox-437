@@ -28,6 +28,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: "SANDBOX (#437): hold builder PRs' check open"
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'builder/') && vars.SANDBOX_VALIDATE_SLEEP != ''
+        run: sleep "${{ vars.SANDBOX_VALIDATE_SLEEP }}"
+
       - name: Install jsonschema
         run: python -m pip install "jsonschema>=4.18"
 
