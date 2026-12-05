@@ -9612,9 +9612,9 @@
           "kind": "image",
           "channel": "stable",
           "hub_api": 2,
-          "image": "ghcr.io/blackdiamondhub/bdh-app-weather@sha256:29b82cf74f490103ee9cb7c42aa1d312ef07860729a05300839625f055f8b193",
-          "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:6666666666666666666666666666666666666666666666666666666666666666",
-          "build": "gh-47551252496.1",
+          "image": "ghcr.io/blackdiamondhub/bdh-app-weather@sha256:3df25b4a2c3ca4410d018533750638c46ee0360b9e571c6a9ad05b6d26845bea",
+          "base": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "build": "gh-47553730942.1",
           "wheel_url": "https://github.com/blackdiamondhub/bdh-app-weather/releases/download/v2.1.0b4/bdh_app_weather-2.1.0b4-py3-none-any.whl",
           "sha256": "a963eb4efb994b3f8e392e7507db4d31a9975842d207cdeaf349c0cb7b1d7b9f",
           "permissions": [],
@@ -9628,9 +9628,9 @@
           "custom_base": false,
           "changelog": "Fetch forecast, air quality and alerts in parallel (2.1.0b4) (#18)\n\nAfter a wake nothing is cached, and the page waited on the forecast, then\nair quality, then each alert source in turn. They now run at the same time,\nso the page still shows only fresh data but loads in the time of the\nslowest call. The homepage status hook does the same.",
           "released_at": "2026-12-03T23:27:24Z",
-          "built_at": "2026-12-05T18:02:28Z",
+          "built_at": "2026-12-05T18:26:56Z",
           "attestation": {
-            "url": "https://github.com/blackdiamondhub/bdh-app-catalog/attestations/475512524962734124",
+            "url": "https://github.com/blackdiamondhub/bdh-app-catalog/attestations/475537309424059739",
             "signer_workflow": "blackdiamondhub/bdh-app-catalog/.github/workflows/build.yml"
           }
         },
