@@ -3,10 +3,5 @@
     "stable": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:5555555555555555555555555555555555555555555555555555555555555555",
     "beta": "ghcr.io/blackdiamondhub/bdh-app-runtime@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
   },
-  "releases": {
-    "blackdiamondhub/bdh-app-radiant": [
-      "v2.4.0",
-      "v2.5.0b1"
-    ]
-  }
+  "releases": {}
 }
